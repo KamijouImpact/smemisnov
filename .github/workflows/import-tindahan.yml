@@ -1,0 +1,54 @@
+name: Import verified Tindahan frontend
+on:
+  push:
+    branches: [tindahan-migration]
+    paths: ['.github/workflows/import-tindahan.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: tindahan-migration
+      - name: Download supplied archive
+        run: |
+          curl -fsSL --retry 2 'https://drive.usercontent.google.com/download?id=1mjjdFhzPInqife1UE2qkBk_FTQCJLEN0&export=download&confirm=t' -o /tmp/tindahan.zip
+          echo '45e85da39bb841f220b690d939326040409925c0bb218f044fc552db2564079f  /tmp/tindahan.zip' | sha256sum -c -
+      - name: Extract only original frontend source
+        run: |
+          python - <<'PY'
+          import zipfile, pathlib
+          prefix = 'tindahan-control-supabase/tindahan-control-supabase/frontend/'
+          allowed = {'.gitignore','index.html','vite.config.ts','tsconfig.json','package.json','package-lock.json','EDIT_GUIDE.md','.env.example'}
+          n = 0
+          with zipfile.ZipFile('/tmp/tindahan.zip') as z:
+              for entry in z.infolist():
+                  if not entry.filename.startswith(prefix) or entry.is_dir(): continue
+                  name = entry.filename[len(prefix):]
+                  p = pathlib.PurePosixPath(name)
+                  if p.is_absolute() or '..' in p.parts or any(x.startswith('.') for x in p.parts) and name not in allowed: continue
+                  if name not in allowed and not name.startswith('src/'): continue
+                  if name.startswith('src/') and p.suffix not in {'.tsx','.ts','.css','.svg','.png','.jpg','.jpeg','.webp','.json'}: continue
+                  if entry.file_size > 2_000_000: raise ValueError(name)
+                  out = pathlib.Path('frontend') / p
+                  out.parent.mkdir(parents=True, exist_ok=True)
+                  out.write_bytes(z.read(entry))
+                  n += 1
+          assert n >= 40, n
+          print('Imported', n, 'source files')
+          PY
+      - name: Build
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+      - name: Commit source only
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add frontend
+          git diff --cached --quiet || git commit -m 'Import original Tindahan Control Vite frontend from verified archive'
+          git push origin HEAD:tindahan-migration
