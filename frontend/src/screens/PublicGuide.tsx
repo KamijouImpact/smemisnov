@@ -1,18 +1,26 @@
 // Product search for everyone (process 6.1) and price reports for signed-in Customers (6.2, 6.4).
 // Shows approved, active store prices, the promotion price when one applies, and reported availability. Never costs or exact stock.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { customerAct } from "../lib/api";
+import { ProductImage } from "../components/ProductImage";
 import { Button, Chip, Field, Mark, Modal } from "../components/ui";
 import { fmtDate, itemName, money, searchKey, statusTone, whenText } from "../lib/helpers";
 import { Account, PublicDB, PublicListing, Screen } from "../types";
 
 const avail = { available: { text: "Available", tone: "green" as const }, low_stock: { text: "Low stock", tone: "amber" as const }, out_of_stock: { text: "Out of stock", tone: "red" as const } };
 
+function catalogProductName(product: PublicListing) {
+  const name = searchKey(product.product_name);
+  const brand = searchKey(product.brand_name ?? "");
+  return brand && (name === brand || name.startsWith(`${brand} `)) ? product.product_name : itemName(product);
+}
+
 export function PublicGuide({ go, db, me, onSignOut, reload }: { go: (s: Screen) => void; db: PublicDB; me: Account | null; onSignOut: () => void; reload: () => Promise<void> }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
-  const [searched, setSearched] = useState(false);
-  const [selected, setSelected] = useState<number | null>(null); // product_id
+  const [selected, setSelected] = useState<number | null>(null);
+  const detailHeading = useRef<HTMLHeadingElement>(null);
+  const returnToProduct = useRef<number | null>(null);
   const [tab, setTab] = useState<"search" | "mine">("search");
   const [target, setTarget] = useState<PublicListing | null>(null);
   const [form, setForm] = useState({ listed_price: "", charged_price: "", transaction_at: "", description: "", evidence_reference: "" });
@@ -21,8 +29,25 @@ export function PublicGuide({ go, db, me, onSignOut, reload }: { go: (s: Screen)
   const isCustomer = me?.role === "Customer";
 
   const q = searchKey(query);
-  const matches = db.listings.filter((l) => (!category || l.category_name === category) && searchKey(`${l.product_name} ${l.brand_name || ""} ${l.model_or_style || ""} ${l.variation_name} ${l.category_name}`).includes(q));
-  const products = [...new Map(matches.map((l) => [l.product_id, l])).values()];
+  const products = new Map<number, PublicListing[]>();
+  for (const listing of db.listings) {
+    if (category && listing.category_name !== category) continue;
+    const searchable = [listing.product_name, listing.brand_name, listing.model_or_style, listing.variation_name, listing.category_name].join(" ");
+    if (!searchKey(searchable).includes(q)) continue;
+    const offers = products.get(listing.product_id);
+    if (offers) offers.push(listing);
+    else products.set(listing.product_id, [listing]);
+  }
+  const selectedOffers = selected === null ? undefined : products.get(selected);
+
+  useEffect(() => {
+    if (selected !== null) {
+      detailHeading.current?.focus();
+    } else if (returnToProduct.current !== null) {
+      document.getElementById(`public-product-${returnToProduct.current}`)?.focus();
+      returnToProduct.current = null;
+    }
+  }, [selected]);
   const open = (l: PublicListing) => { setTarget(l); setSent(""); setErr(""); setForm({ listed_price: String(l.price), charged_price: "", transaction_at: "", description: "", evidence_reference: "" }); };
   const close = () => { setTarget(null); setSent(""); setErr(""); };
   const submit = async () => {
@@ -30,14 +55,19 @@ export function PublicGuide({ go, db, me, onSignOut, reload }: { go: (s: Screen)
     try { const r = await customerAct("submit_report", { store_price_id: target.store_price_id, ...form }); await reload(); setErr(""); setSent(r.message || "Report received."); } catch (e) { setErr((e as Error).message); }
   };
 
-  const detail = (pid: number) => {
-    const ls = matches.filter((l) => l.product_id === pid);
+  const detail = (ls: PublicListing[]) => {
     const head = ls[0];
     const groups = [...new Set(ls.map((l) => `${l.variation_id}:${l.unit_id}`))];
     return (
       <div className="compare">
-        <button className="back-btn" onClick={() => setSelected(null)}>← Back to results</button>
-        <div className="compare-head"><div><p className="eyebrow">PRODUCT</p><h2>{itemName(head)}</h2><p>{head.category_name}{head.model_or_style ? ` · ${head.model_or_style}` : ""}</p></div></div>
+        <button type="button" className="back-btn" onClick={() => {
+          returnToProduct.current = head.product_id;
+          setSelected(null);
+        }}>← Back to products</button>
+        <div className="compare-head product-comparison">
+          <ProductImage name={head.product_name} className="product-comparison-image" eager />
+          <div><h2 ref={detailHeading} tabIndex={-1}>{catalogProductName(head)}</h2><p>{head.category_name}{head.model_or_style ? ` · ${head.model_or_style}` : ""}</p></div>
+        </div>
         {groups.map((g) => {
           const rows = ls.filter((l) => `${l.variation_id}:${l.unit_id}` === g).sort((a, b) => a.price - b.price);
           const r0 = rows[0];
@@ -82,22 +112,42 @@ export function PublicGuide({ go, db, me, onSignOut, reload }: { go: (s: Screen)
             </article>)) : <div className="empty-state"><h2>No reports yet</h2><p>Find a product and choose “Report a concern” on the store’s price.</p></div>}
         </section>
       ) : <>
-        <header className="public-hero"><p className="eyebrow">PRODUCT SEARCH</p><h1>Find a product and its store prices</h1><p>Prices shown are the stores’ approved prices, with any promotion in effect and whether the item is available.</p>
+        <header className="public-hero"><h1>Search products</h1><p>Browse local products and compare store prices. No account needed.</p>
           <div className="search-box">
-            <Field label="Category" value={category} onChange={(v) => { setCategory(v); setSelected(null); }} options={db.categories.map((c) => c.category_name)} />
-            <Field label="What are you looking for?" value={query} onChange={setQuery} placeholder="Try “sardines” or “rice”" />
-            <Button onClick={() => { setSearched(true); setSelected(null); }}>Search</Button></div></header>
+            <Field label="Search by product or brand" type="search" value={query} onChange={(v) => { setQuery(v); setSelected(null); }} placeholder="Try sardines or rice" />
+            <Field label="Category" value={category} onChange={(v) => { setCategory(v); setSelected(null); }} options={db.categories.map((c) => c.category_name)} blank="All categories" />
+          </div></header>
         <section className="public-content">
-          {!searched ? <div className="empty-state"><div className="empty-icon">₱</div><h2>Search for a product</h2><p>Type a product name, brand or model, or pick a category. Capital letters and accents don’t matter.</p></div>
-            : selected ? detail(selected)
-            : !products.length ? <div className="empty-state"><h2>No matching products</h2><p>Try a shorter name or a different category.</p></div>
-            : <><div className="results-title"><div><p className="eyebrow">RESULTS</p><h2>{products.length} product{products.length === 1 ? "" : "s"} found</h2></div></div>
-              <div style={{ display: "grid", gap: 12 }}>{products.map((p) => {
-                const ls = matches.filter((l) => l.product_id === p.product_id); const low = Math.min(...ls.map((l) => l.price)); const stores = new Set(ls.map((l) => l.sme_id)).size;
-                return <article className="store-row" key={p.product_id} style={{ cursor: "pointer" }} onClick={() => setSelected(p.product_id)}>
-                  <div className="rank">{p.product_name.charAt(0)}</div>
-                  <div><b>{itemName(p)}</b><span>{p.category_name}{p.model_or_style ? ` · ${p.model_or_style}` : ""}</span><div className="store-chips"><small>{stores} store{stores === 1 ? "" : "s"} · {ls.length} listing{ls.length === 1 ? "" : "s"}</small></div></div>
-                  <div className="store-price"><small>from</small><strong>{money(low)}</strong></div></article>; })}</div></>}
+          {selectedOffers ? detail(selectedOffers) : !products.size ? (
+            <div className="empty-state" role="status">
+              <h2>{q || category ? "No matching products" : "No products available yet"}</h2>
+              {(q || category) && <Button variant="secondary" onClick={() => { setQuery(""); setCategory(""); }}>Clear filters</Button>}
+            </div>
+          ) : <>
+            <div className="results-title">
+              <h2>{q || category ? "Search results" : "All products"}</h2>
+              <span role="status">{products.size} product{products.size === 1 ? "" : "s"}</span>
+            </div>
+            <ul className="catalog-grid">{[...products.entries()].map(([id, offers], index) => {
+              const product = offers[0];
+              const price = Math.min(...offers.map((offer) => offer.price));
+              const stores = new Set(offers.map((offer) => offer.sme_id)).size;
+              return <li key={id}>
+                <button type="button" className="catalog-card" id={`public-product-${id}`} onClick={() => setSelected(id)}>
+                  <ProductImage name={product.product_name} className="catalog-card-image" eager={index < 4} />
+                  <span className="catalog-card-body">
+                    <span className="catalog-card-category">{product.category_name}</span>
+                    <strong className="catalog-card-name">{catalogProductName(product)}</strong>
+                    {product.model_or_style && <span className="catalog-card-model">{product.model_or_style}</span>}
+                    <span className="catalog-card-offers">
+                      <span>From <strong>{money(price)}</strong></span>
+                      <span>{stores} {stores === 1 ? "store" : "stores"}</span>
+                    </span>
+                  </span>
+                </button>
+              </li>;
+            })}</ul>
+          </>}
         </section></>}
       {target && <Modal title="Report a price concern" onClose={close}>
         {!isCustomer ? <div className="modal-success"><h3>Sign in to report</h3><p>Reports come from customer accounts so the Administrator can follow up. Creating one is free.</p><Button full onClick={() => go("signin")}>Sign in</Button><Button full variant="secondary" onClick={() => go("registerCustomer")}>Create a customer account</Button></div>

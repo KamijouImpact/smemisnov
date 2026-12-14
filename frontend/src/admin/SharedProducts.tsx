@@ -2,6 +2,7 @@
 // edited after saving (old stock and price records must keep meaning the same goods); only status and the price-reference decision change.
 import { useState } from "react";
 import { adminAct } from "../lib/api";
+import { ProductImage } from "../components/ProductImage";
 import { Button, Chip, Field, Modal, PageHead } from "../components/ui";
 import { makeRun, productTypes, searchKey, statusTone } from "../lib/helpers";
 import { emptyPF, PF, pfBody, ProductForm } from "../shared/ProductForm";
@@ -27,7 +28,7 @@ export function SharedProducts({ ad, reload, notify }: AdminProps) {
     <PageHead eyebrow="PRODUCTS" title="Shared products" copy="One list of products for every store. Each product has variations (such as flavor, size or color) and selling units (such as piece or box)." action={<div className="head-actions"><Button variant="secondary" onClick={() => { setCatOpen(true); setErr(""); }}>+ Category</Button><Button onClick={() => { setForm({}); setPf(emptyPF()); setErr(""); }}>+ Product</Button></div>} />
     <div className="panel pad" style={{ marginBottom: 14 }}><Field label="Search the shared list" value={q} onChange={setQ} placeholder="Product, brand, model or category" hint={`${cat.products.length} products · ${cat.brands.length} brands · ${cat.categories.length} categories`} /></div>
     <div style={{ display: "grid", gap: 12 }}>{shown.map((p) => <article className="panel pad" key={p.product_id} style={p.status !== "Active" ? { opacity: 0.65 } : undefined}>
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}><div><b>{p.brand_name ? p.brand_name + " " : ""}{p.product_name}</b>{p.model_or_style ? ` · ${p.model_or_style}` : ""}<br /><small>{p.category_name} · {p.product_type}</small></div>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}><div className="shared-product-name"><ProductImage name={p.product_name} className="shared-product-image" /><div><b>{p.brand_name ? p.brand_name + " " : ""}{p.product_name}</b>{p.model_or_style ? ` · ${p.model_or_style}` : ""}<br /><small>{p.category_name} · {p.product_type}</small></div></div>
         <div className="head-actions"><Chip tone={statusTone(p.status)}>{p.status}</Chip>{p.status === "Active" && <Button variant="secondary" onClick={() => { setForm({ productId: p.product_id }); setPf(emptyPF()); setErr(""); }}>+ Variation</Button>}<Button variant="ghost" onClick={() => status(p)}>{p.status === "Active" ? "Archive" : "Restore"}</Button></div></div>
       {p.variations.map((v) => <div key={v.variation_id} className="split-row" style={{ alignItems: "flex-start", opacity: v.status === "Active" ? 1 : 0.6 }}>
         <span><b>{v.variation_name}</b> <small>· counted in {v.stock_unit}</small><br />
