@@ -41,7 +41,7 @@ function applicationsUrl(query: string, status: string, page = 1) {
 
 function Status({ status }: { status: Business["status"] }) {
   return (
-    <span className="w-fit rounded-full bg-muted px-3 py-1 text-xs font-medium">
+    <span className="w-fit rounded-md border bg-muted px-3 py-1 text-xs font-medium">
       {statuses[status]}
     </span>
   );
@@ -121,9 +121,9 @@ async function Settings({ searchParams }: { searchParams: SearchParams }) {
       }
     >
       <section className="max-w-5xl space-y-5">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+        <div className="page-intro"><h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
           {admin ? "Businesses" : "Business settings"}
-        </h1>
+        </h1><p>{admin ? "Review business registrations and manage their approval status." : "Maintain your business information and track registration approval."}</p></div>
         {admin ? (
           <>
             <div
@@ -159,7 +159,7 @@ async function Settings({ searchParams }: { searchParams: SearchParams }) {
                     href={applicationsUrl(query, filter.value)}
                     aria-current={status === filter.value ? "page" : undefined}
                     className={cn(
-                      "inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      "inline-flex min-h-11 items-center rounded-md border bg-background px-4 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       status === filter.value
                         ? "border-primary bg-primary text-primary-foreground"
                         : "hover:bg-accent",
@@ -169,7 +169,7 @@ async function Settings({ searchParams }: { searchParams: SearchParams }) {
                   </Link>
                 ))}
               </nav>
-              <Form action={route} className="flex flex-wrap gap-2">
+              <Form action={route} className="flex flex-wrap gap-2 rounded-lg border bg-card p-3">
                 {status && <input type="hidden" name="status" value={status} />}
                 <Input
                   key={query}
@@ -198,7 +198,7 @@ async function Settings({ searchParams }: { searchParams: SearchParams }) {
               {records.error && (
                 <p
                   role="alert"
-                  className="rounded-xl border p-5 text-sm text-destructive"
+                  className="rounded-lg border bg-card p-6 text-sm text-destructive"
                 >
                   Could not load business applications. Refresh to try again.
                 </p>
@@ -223,7 +223,7 @@ async function Settings({ searchParams }: { searchParams: SearchParams }) {
                         {group.map((item) => (
                           <li
                             key={item.owner_id}
-                            className="grid gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
+                            className="grid gap-4 p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
                           >
                             <div className="min-w-0 space-y-1">
                               <p className="break-words font-medium">
@@ -275,7 +275,7 @@ async function Settings({ searchParams }: { searchParams: SearchParams }) {
             Could not load business settings. Refresh to try again.
           </p>
         ) : (
-          <Card className="max-w-xl space-y-5 p-5 sm:p-6">
+          <Card className="max-w-3xl space-y-6 p-5 sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-semibold">Business profile</h2>
               {business && <Status status={business.status} />}

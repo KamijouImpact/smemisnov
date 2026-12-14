@@ -76,17 +76,17 @@ async function ManageAccounts({ searchParams }: { searchParams: Search }) {
       }
     >
       <div className="max-w-6xl space-y-5">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+        <div className="page-intro"><h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
           Manage accounts
-        </h1>
-        <nav aria-label="Account type" className="flex flex-wrap gap-2">
+        </h1><p>Find registered customers and store owners, and manage account access.</p></div>
+        <nav aria-label="Account type" className="flex flex-wrap gap-2 rounded-lg border bg-card p-3">
           {filters.map(({ label, value }) => (
             <Link
               key={value}
               href={directoryUrl(query, value)}
               aria-current={role === value ? "page" : undefined}
               className={cn(
-                "inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "inline-flex min-h-11 items-center rounded-md border bg-background px-4 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 role === value
                   ? "border-primary bg-primary text-primary-foreground"
                   : "hover:bg-accent",
@@ -121,7 +121,7 @@ async function ManageAccounts({ searchParams }: { searchParams: Search }) {
         {error ? (
           <p
             role="alert"
-            className="rounded-xl border p-5 text-sm text-destructive"
+            className="rounded-lg border bg-card p-6 text-sm text-destructive"
           >
             Could not load accounts. Try refreshing the page.
           </p>

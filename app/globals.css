@@ -66,3 +66,14 @@
     @apply bg-background text-foreground;
   }
 }
+
+@layer base {
+  body { line-height: 1.6; }
+  :focus-visible { outline-offset: 3px; }
+  ::selection { background: #222; color: #fff; }
+}
+@layer components {
+  .workspace-content { width: 100%; max-width: 90rem; margin-inline: auto; }
+  .page-intro { padding-bottom: 1.25rem; border-bottom: 1px solid hsl(var(--border)); margin-bottom: 1.5rem; }
+  .page-intro p { margin-top: .5rem; font-size: .875rem; color: hsl(var(--muted-foreground)); }
+}

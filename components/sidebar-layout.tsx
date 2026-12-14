@@ -40,7 +40,7 @@ export function SidebarLayout({
   const open = sidebarOverride ?? isWide;
 
   const navLink =
-    "flex min-h-11 items-center rounded-md px-3 text-xs font-semibold tracking-wide hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-accent";
+    "flex min-h-11 items-center rounded-md px-3 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground";
 
   return (
     <>
@@ -79,22 +79,24 @@ export function SidebarLayout({
         className={cn(
           "grid w-full flex-1 grid-rows-[auto_1fr]",
           open &&
-            "md:grid-cols-[10rem_minmax(0,1fr)] md:grid-rows-1 lg:grid-cols-[14rem_minmax(0,1fr)]",
+            "md:grid-cols-[15rem_minmax(0,1fr)] md:grid-rows-1 lg:grid-cols-[16rem_minmax(0,1fr)]",
         )}
       >
         <aside
           id={sidebarId}
           hidden={!open}
-          className="border-b bg-muted/30 px-4 py-3 md:border-b-0 md:border-r md:py-5"
+          className="border-b bg-background px-4 py-4 md:border-b-0 md:border-r md:py-8"
         >
           <nav aria-label="Sidebar" className="space-y-1">
+            <p className="px-3 pb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Workspace</p>
+            <Link href="/" aria-current={!onAccountPage && !onManageAccountsPage && !onBusinessSettingsPage ? "page" : undefined} className={navLink}>Products</Link>
             {canManageAccounts && (
               <Link
                 href="/protected/manage-accounts"
                 aria-current={onManageAccountsPage ? "page" : undefined}
                 className={navLink}
               >
-                MANAGE ACCOUNTS
+                Manage accounts
               </Link>
             )}
             {canManageBusiness && (
@@ -103,7 +105,7 @@ export function SidebarLayout({
                 aria-current={onBusinessSettingsPage ? "page" : undefined}
                 className={navLink}
               >
-                {canManageAccounts ? "BUSINESSES" : "BUSINESS SETTINGS"}
+                {canManageAccounts ? "Businesses" : "Business settings"}
               </Link>
             )}
             <Link
@@ -111,17 +113,17 @@ export function SidebarLayout({
               aria-current={onAccountPage ? "page" : undefined}
               className={navLink}
             >
-              ACCOUNT
+              Account
             </Link>
           </nav>
         </aside>
         <main
           className={cn(
-            "min-w-0 px-4 py-8 sm:px-6 lg:px-8",
+            "min-w-0 bg-muted/30 px-4 py-8 sm:px-8 lg:px-12",
             !open && "row-span-2",
           )}
         >
-          {children}
+          <div className="workspace-content">{children}</div>
         </main>
       </div>
     </>

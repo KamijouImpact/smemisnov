@@ -66,7 +66,7 @@ export function Directory({ accounts }: { accounts: DirectoryAccount[] }) {
           {notice}
         </p>
       )}
-      <ul className="divide-y rounded-xl border">
+      <ul className="divide-y rounded-lg border">
         {accounts.map((account) => {
           const suspended = Boolean(account.suspended_at);
           const accountAction = suspended ? "Unsuspend" : "Suspend";
@@ -82,7 +82,7 @@ export function Directory({ accounts }: { accounts: DirectoryAccount[] }) {
                   </p>
                   <span
                     className={cn(
-                      "rounded-full px-2.5 py-1 text-xs font-medium",
+                      "rounded-md px-2.5 py-1 text-xs font-medium",
                       suspended
                         ? "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200"
                         : "bg-muted text-foreground",
@@ -157,7 +157,7 @@ export function Directory({ accounts }: { accounts: DirectoryAccount[] }) {
           if (pending) event.preventDefault();
         }}
         onClose={() => setSelected(undefined)}
-        className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-xl border bg-background p-5 text-foreground shadow-xl backdrop:bg-black/40 sm:p-6"
+        className="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-lg border bg-background p-5 text-foreground shadow-xl backdrop:bg-black/40 sm:p-6"
       >
         <h2 id="account-action-title" className="text-lg font-semibold">
           {action} account?

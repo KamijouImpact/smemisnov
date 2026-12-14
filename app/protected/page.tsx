@@ -29,9 +29,9 @@ async function Account() {
         />
       }
     >
-      <h1 className="mb-6 text-2xl font-semibold tracking-tight sm:text-3xl">
+      <div className="page-intro"><h1 className=" text-2xl font-semibold tracking-tight sm:text-3xl">
         {accountName ? `${accountName} account` : "Account"}
-      </h1>
+      </h1><p>Manage your personal information and account security.</p></div>
       {viewer.suspended ? (
         <Card className="max-w-xl space-y-2 p-5 sm:p-6" role="status">
           <h2 className="text-lg font-semibold">Account suspended</h2>
@@ -49,13 +49,13 @@ async function Account() {
           <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <Card className="min-w-0 space-y-4 p-5 sm:p-6">
               <h2 className="font-semibold">Account details</h2>
-              <dl className="space-y-3 text-sm">
-                <div>
+              <dl className="divide-y text-sm">
+                <div className="py-3">
                   <dt className="text-muted-foreground">Email</dt>
                   <dd className="break-all font-medium">{viewer.email}</dd>
                 </div>
                 {accountName && (
-                  <div>
+                  <div className="py-3">
                     <dt className="text-muted-foreground">Account type</dt>
                     <dd className="font-medium">{accountName}</dd>
                   </div>
